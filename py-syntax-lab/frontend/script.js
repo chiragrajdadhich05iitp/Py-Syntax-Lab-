@@ -59,10 +59,16 @@ function checkAuthGate() {
 
 function applyUserSession(user) {
   const username = user.username || 'chiragrajdadhich05iitp';
-  document.getElementById('prof-username-display').innerText = username;
-  document.getElementById('prof-handle-display').innerText = username;
-  document.getElementById('prof-github-link').innerText = username;
-  document.getElementById('chat-presence-name').innerText = username;
+  const uDisp = document.getElementById('prof-username-display');
+  const hDisp = document.getElementById('prof-handle-display');
+  const gLink = document.getElementById('prof-github-link');
+  const cPres = document.getElementById('chat-presence-name');
+
+  if (uDisp) uDisp.innerText = username;
+  if (hDisp) hDisp.innerText = username;
+  if (gLink) gLink.innerText = username;
+  if (cPres) cPres.innerText = username;
+
   if (user.rank) userStats.rank = user.rank;
   if (user.coins) userStats.coins = user.coins;
   persistStats();
@@ -74,6 +80,8 @@ function setupAuthGateway() {
   const formLogin = document.getElementById('form-login');
   const formReg = document.getElementById('form-register');
   const errBox = document.getElementById('auth-error-display');
+
+  if (!tabLogin || !tabReg) return;
 
   tabLogin.onclick = () => {
     tabLogin.classList.add('active');
@@ -97,7 +105,7 @@ function setupAuthGateway() {
     const password = document.getElementById('login-password').value.trim();
 
     try {
-      const res = await fetch('http://127.0.0.1:5000/api/auth/login', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -114,7 +122,7 @@ function setupAuthGateway() {
       localStorage.setItem('py_syntax_session_user', JSON.stringify(currentUser));
       checkAuthGate();
     } catch (err) {
-      errBox.innerText = 'Backend offline. Make sure Flask app is running on port 5000.';
+      errBox.innerText = 'Backend connection error. Please try again.';
       errBox.style.display = 'block';
     }
   };
@@ -126,7 +134,7 @@ function setupAuthGateway() {
     const password = document.getElementById('reg-password').value.trim();
 
     try {
-      const res = await fetch('http://127.0.0.1:5000/api/auth/register', {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, email, password })
@@ -148,13 +156,16 @@ function setupAuthGateway() {
     }
   };
 
-  document.getElementById('btn-logout').onclick = () => {
-    if (confirm('Are you sure you want to log out of your session?')) {
-      currentUser = null;
-      localStorage.removeItem('py_syntax_session_user');
-      checkAuthGate();
-    }
-  };
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.onclick = () => {
+      if (confirm('Are you sure you want to log out of your session?')) {
+        currentUser = null;
+        localStorage.removeItem('py_syntax_session_user');
+        checkAuthGate();
+      }
+    };
+  }
 }
 
 // --- 2. ROTATING 3D EARTH CANVAS ---
@@ -316,7 +327,8 @@ function setupGlobalNavigation() {
   const editProfBtn = document.getElementById('btn-edit-profile');
   if (editProfBtn) {
     editProfBtn.onclick = () => {
-      const newName = prompt('Enter your full username:', document.getElementById('prof-username-display').innerText);
+      const currentName = document.getElementById('prof-username-display').innerText;
+      const newName = prompt('Enter your full username:', currentName);
       if (newName) {
         document.getElementById('prof-username-display').innerText = newName;
         document.getElementById('prof-handle-display').innerText = newName;
@@ -329,40 +341,44 @@ function setupGlobalNavigation() {
 require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
 
 require(['vs/editor/editor.main'], function () {
-  // 1. Standalone Python Universal Editor
-  standaloneEditor = monaco.editor.create(document.getElementById('standalone-monaco-container'), {
-    value: pyFileSystem[activePyFile] || DEFAULT_PY_WORKSPACE['main.py'],
-    language: 'python',
-    theme: 'vs-dark',
-    fontSize: 14,
-    fontFamily: "'Fira Code', monospace",
-    automaticLayout: true,
-    minimap: { enabled: true },
-    scrollBeyondLastLine: false,
-    tabSize: 4
-  });
+  const standContainer = document.getElementById('standalone-monaco-container');
+  if (standContainer) {
+    standaloneEditor = monaco.editor.create(standContainer, {
+      value: pyFileSystem[activePyFile] || DEFAULT_PY_WORKSPACE['main.py'],
+      language: 'python',
+      theme: 'vs-dark',
+      fontSize: 14,
+      fontFamily: "'Fira Code', monospace",
+      automaticLayout: true,
+      minimap: { enabled: true },
+      scrollBeyondLastLine: false,
+      tabSize: 4
+    });
 
-  standaloneEditor.onDidChangeModelContent(() => {
-    if (activePyFile && pyFileSystem.hasOwnProperty(activePyFile)) {
-      pyFileSystem[activePyFile] = standaloneEditor.getValue();
-      persistPyWorkspace();
-    }
-  });
+    standaloneEditor.onDidChangeModelContent(() => {
+      if (activePyFile && pyFileSystem.hasOwnProperty(activePyFile)) {
+        pyFileSystem[activePyFile] = standaloneEditor.getValue();
+        persistPyWorkspace();
+      }
+    });
 
-  standaloneEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, handleStandaloneExecution);
+    standaloneEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, handleStandaloneExecution);
+  }
 
-  // 2. LeetCode Problem Arena Editor
-  editor = monaco.editor.create(document.getElementById('monaco-editor-container'), {
-    value: "# Loading LeetCode Starter...",
-    language: 'python',
-    theme: 'vs-dark',
-    fontSize: 14,
-    fontFamily: "'Fira Code', monospace",
-    automaticLayout: true,
-    minimap: { enabled: false },
-    scrollBeyondLastLine: false,
-    tabSize: 4
-  });
+  const arenaContainer = document.getElementById('monaco-editor-container');
+  if (arenaContainer) {
+    editor = monaco.editor.create(arenaContainer, {
+      value: "# Loading LeetCode Starter...",
+      language: 'python',
+      theme: 'vs-dark',
+      fontSize: 14,
+      fontFamily: "'Fira Code', monospace",
+      automaticLayout: true,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      tabSize: 4
+    });
+  }
 
   loadProblem('two-sum');
   setupArenaListeners();
@@ -375,48 +391,61 @@ function setupStandaloneCompilerLab() {
   renderPyFiles();
   renderPyTabs();
 
-  document.getElementById('btn-run-standalone-py').onclick = handleStandaloneExecution;
-  document.getElementById('btn-clear-py-term').onclick = () => {
-    document.getElementById('py-terminal-output').innerText = 'PS C:\\Workspace\\PythonLab> ';
-    document.getElementById('py-term-exec-time').innerText = '';
-  };
+  const runBtn = document.getElementById('btn-run-standalone-py');
+  if (runBtn) runBtn.onclick = handleStandaloneExecution;
+
+  const clearBtn = document.getElementById('btn-clear-py-term');
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      document.getElementById('py-terminal-output').innerText = 'PS C:\\Workspace\\PythonLab> ';
+      document.getElementById('py-term-exec-time').innerText = '';
+    };
+  }
 
   const btnExec = document.getElementById('c-mode-btn-exec');
   const btnAst = document.getElementById('c-mode-btn-ast');
   const editorContainer = document.getElementById('standalone-monaco-container');
   const pipelineGrid = document.getElementById('standalone-pipeline-grid');
 
-  btnExec.onclick = () => {
-    standaloneAppMode = 'execution';
-    btnExec.classList.add('active');
-    btnAst.classList.remove('active');
-    editorContainer.style.display = 'block';
-    pipelineGrid.style.display = 'none';
-  };
+  if (btnExec && btnAst) {
+    btnExec.onclick = () => {
+      standaloneAppMode = 'execution';
+      btnExec.classList.add('active');
+      btnAst.classList.remove('active');
+      editorContainer.style.display = 'block';
+      pipelineGrid.style.display = 'none';
+    };
 
-  btnAst.onclick = () => {
-    standaloneAppMode = 'ast';
-    btnAst.classList.add('active');
-    btnExec.classList.remove('active');
-    editorContainer.style.display = 'none';
-    pipelineGrid.style.display = 'grid';
-    visualizeStandalonePipeline();
-  };
+    btnAst.onclick = () => {
+      standaloneAppMode = 'ast';
+      btnAst.classList.add('active');
+      btnExec.classList.remove('active');
+      editorContainer.style.display = 'none';
+      pipelineGrid.style.display = 'grid';
+      visualizeStandalonePipeline();
+    };
+  }
 
-  document.getElementById('btn-new-py-file').onclick = () => {
-    const filename = prompt('Enter new python file name (e.g. script.py):', 'new_script.py');
-    if (filename && !pyFileSystem[filename]) {
-      pyFileSystem[filename] = `# File: ${filename}\nprint("Running ${filename} in Python Lab...")\n`;
-      activePyFile = filename;
-      persistPyWorkspace();
-      openPyFile(filename);
-    }
-  };
+  const newFileBtn = document.getElementById('btn-new-py-file');
+  if (newFileBtn) {
+    newFileBtn.onclick = () => {
+      const filename = prompt('Enter new python file name (e.g. script.py):', 'new_script.py');
+      if (filename && !pyFileSystem[filename]) {
+        pyFileSystem[filename] = `# File: ${filename}\nprint("Running ${filename} in Python Lab...")\n`;
+        activePyFile = filename;
+        persistPyWorkspace();
+        openPyFile(filename);
+      }
+    };
+  }
 
-  document.getElementById('btn-refresh-py-files').onclick = () => {
-    renderPyFiles();
-    renderPyTabs();
-  };
+  const refreshBtn = document.getElementById('btn-refresh-py-files');
+  if (refreshBtn) {
+    refreshBtn.onclick = () => {
+      renderPyFiles();
+      renderPyTabs();
+    };
+  }
 }
 
 function renderPyFiles() {
@@ -490,7 +519,7 @@ async function runStandaloneCodeExecution() {
   terminal.innerText += `\nPS C:\\Workspace\\PythonLab> python ${activePyFile}\n`;
 
   try {
-    const res = await fetch('http://127.0.0.1:5000/api/compile', {
+    const res = await fetch('/api/compile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, language: 'python' })
@@ -504,9 +533,9 @@ async function runStandaloneCodeExecution() {
   terminal.scrollTop = terminal.scrollHeight;
 }
 
-// D3 Standalone AST Tree Graph
 function renderD3StandaloneAst(treeData) {
   const container = document.getElementById('py-vis-ast-graph');
+  if (!container) return;
   container.innerHTML = '';
 
   const width = container.clientWidth || 450;
@@ -570,7 +599,7 @@ async function visualizeStandalonePipeline() {
   if (visTarget) visTarget.innerText = 'Synthesizing native target...';
 
   try {
-    const res = await fetch('http://127.0.0.1:5000/api/visualize-pipeline', {
+    const res = await fetch('/api/visualize-pipeline', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code })
@@ -607,7 +636,7 @@ async function visualizeStandalonePipeline() {
 async function loadProblem(problemKey) {
   currentProblemKey = problemKey;
   try {
-    const res = await fetch(`http://127.0.0.1:5000/api/problem/${problemKey}`);
+    const res = await fetch(`/api/problem/${problemKey}`);
     const data = await res.json();
     currentProblemData = data;
 
@@ -643,8 +672,10 @@ async function loadProblem(problemKey) {
 
     const lang = document.getElementById('language-selector').value;
     const template = (data.templates && data.templates[lang]) ? data.templates[lang] : data.templates.python;
-    editor.setValue(template);
-    monaco.editor.setModelLanguage(editor.getModel(), lang);
+    if (editor) {
+      editor.setValue(template);
+      monaco.editor.setModelLanguage(editor.getModel(), lang);
+    }
 
   } catch (err) {
     document.getElementById('prob-description').innerText = `Failed to fetch problem: ${err.message}`;
@@ -664,7 +695,7 @@ async function evaluateCode(isSubmit = false) {
   consoleOut.innerHTML = `<p style="color: #00f0ff;"><i class="fa-solid fa-spinner fa-spin"></i> Evaluating test cases in sandbox...</p>`;
 
   try {
-    const res = await fetch('http://127.0.0.1:5000/api/judge', {
+    const res = await fetch('/api/judge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -721,36 +752,57 @@ async function evaluateCode(isSubmit = false) {
 }
 
 function setupArenaListeners() {
-  document.getElementById('problem-select').onchange = (e) => loadProblem(e.target.value);
-  document.getElementById('btn-run-code').onclick = () => evaluateCode(false);
-  document.getElementById('btn-submit-code').onclick = () => evaluateCode(true);
+  const probSel = document.getElementById('problem-select');
+  if (probSel) probSel.onchange = (e) => loadProblem(e.target.value);
 
-  document.getElementById('language-selector').onchange = (e) => {
-    const lang = e.target.value;
-    monaco.editor.setModelLanguage(editor.getModel(), lang);
-    if (currentProblemData && currentProblemData.templates[lang]) {
-      editor.setValue(currentProblemData.templates[lang]);
-    }
-  };
+  const runBtn = document.getElementById('btn-run-code');
+  if (runBtn) runBtn.onclick = () => evaluateCode(false);
+
+  const subBtn = document.getElementById('btn-submit-code');
+  if (subBtn) subBtn.onclick = () => evaluateCode(true);
+
+  const langSel = document.getElementById('language-selector');
+  if (langSel) {
+    langSel.onchange = (e) => {
+      const lang = e.target.value;
+      if (editor) {
+        monaco.editor.setModelLanguage(editor.getModel(), lang);
+        if (currentProblemData && currentProblemData.templates[lang]) {
+          editor.setValue(currentProblemData.templates[lang]);
+        }
+      }
+    };
+  }
 
   const aiDrawer = document.getElementById('ai-drawer');
-  document.getElementById('btn-ai-toggle').onclick = () => aiDrawer.classList.toggle('collapsed');
-  document.getElementById('close-ai-btn').onclick = () => aiDrawer.classList.add('collapsed');
+  const aiToggle = document.getElementById('btn-ai-toggle');
+  const aiClose = document.getElementById('close-ai-btn');
 
-  document.getElementById('ai-btn-explain').onclick = () => requestAi('explain');
-  document.getElementById('ai-btn-fix').onclick = () => requestAi('fix');
-  document.getElementById('ai-send-btn').onclick = () => {
-    const q = document.getElementById('ai-user-query').value.trim();
-    if (q) {
-      requestAi('chat', q);
-      document.getElementById('ai-user-query').value = '';
-    }
-  };
+  if (aiToggle && aiDrawer) aiToggle.onclick = () => aiDrawer.classList.toggle('collapsed');
+  if (aiClose && aiDrawer) aiClose.onclick = () => aiDrawer.classList.add('collapsed');
+
+  const expBtn = document.getElementById('ai-btn-explain');
+  if (expBtn) expBtn.onclick = () => requestAi('explain');
+
+  const fixBtn = document.getElementById('ai-btn-fix');
+  if (fixBtn) fixBtn.onclick = () => requestAi('fix');
+
+  const sendBtn = document.getElementById('ai-send-btn');
+  if (sendBtn) {
+    sendBtn.onclick = () => {
+      const qEl = document.getElementById('ai-user-query');
+      const q = qEl.value.trim();
+      if (q) {
+        requestAi('chat', q);
+        qEl.value = '';
+      }
+    };
+  }
 }
 
 async function requestAi(action, prompt = '') {
   const activeEditor = standaloneEditor || editor;
-  const code = activeEditor.getValue();
+  const code = activeEditor ? activeEditor.getValue() : '';
   const chatBody = document.getElementById('ai-chat-body');
 
   function appendMsg(text, type) {
@@ -765,7 +817,7 @@ async function requestAi(action, prompt = '') {
   appendMsg('Analyzing algorithm structure...', 'bot');
 
   try {
-    const res = await fetch('http://127.0.0.1:5000/api/ai-assistant', {
+    const res = await fetch('/api/ai-assistant', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, action, prompt })
@@ -792,15 +844,20 @@ function setupChatRoomEngine() {
     };
   });
 
-  document.getElementById('chat-send-btn').onclick = sendChatMessage;
-  document.getElementById('chat-input-field').onkeydown = (e) => {
-    if (e.key === 'Enter') sendChatMessage();
-  };
+  const sendBtn = document.getElementById('chat-send-btn');
+  if (sendBtn) sendBtn.onclick = sendChatMessage;
+
+  const inField = document.getElementById('chat-input-field');
+  if (inField) {
+    inField.onkeydown = (e) => {
+      if (e.key === 'Enter') sendChatMessage();
+    };
+  }
 }
 
 async function fetchChatMessages(roomId) {
   try {
-    const res = await fetch(`http://127.0.0.1:5000/api/chat/${roomId}`);
+    const res = await fetch(`/api/chat/${roomId}`);
     const data = await res.json();
 
     document.getElementById('room-online-count').innerHTML = `<i class="fa-solid fa-circle" style="color: #10b981; font-size: 9px;"></i> ${data.online_count || 18} Online`;
@@ -844,7 +901,7 @@ async function sendChatMessage() {
   const currentUsername = currentUser ? currentUser.username : 'chiragrajdadhich05iitp';
 
   try {
-    await fetch(`http://127.0.0.1:5000/api/chat/${currentChatRoom}`, {
+    await fetch(`/api/chat/${currentChatRoom}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -863,7 +920,7 @@ async function sendChatMessage() {
 
 async function reactMessage(roomId, msgId, emoji) {
   try {
-    await fetch(`http://127.0.0.1:5000/api/chat/${roomId}/react`, {
+    await fetch(`/api/chat/${roomId}/react`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ msg_id: msgId, emoji: emoji })
