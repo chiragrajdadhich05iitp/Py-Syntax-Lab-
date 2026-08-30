@@ -10,16 +10,34 @@ import tempfile
 import time
 import tokenize
 from datetime import datetime
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from google import genai
 
-app = Flask(__name__)
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, '..', 'frontend'))
+
+if not os.path.exists(FRONTEND_DIR):
+    FRONTEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, 'frontend'))
+
+app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path='')
 CORS(app)
 
 api_key = os.environ.get("GEMINI_API_KEY", "")
 client = genai.Client(api_key=api_key) if api_key and api_key != "YOUR_API_KEY" else None
 
+# --- SERVE FRONTEND (Prevents 404 Error on Render) ---
+@app.route('/')
+def serve_index():
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+@app.route('/<path:path>')
+def serve_static(path):
+    if os.path.exists(os.path.join(FRONTEND_DIR, path)):
+        return send_from_directory(FRONTEND_DIR, path)
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+# In-Memory Users Database
 USERS_DB = {
     "chirag@iitp.ac.in": {
         "username": "chiragrajdadhich05iitp",
@@ -117,6 +135,7 @@ PROBLEMS = {
         },
         "testcases": [
             {"s": "()", "expected": True},
+            {"s": "()[]{}", "expected": True},
             {"s": "(]", "expected": False}
         ]
     },
@@ -144,7 +163,7 @@ PROBLEMS = {
     }
 }
 
-# --- UNIVERSAL PYTHON COMPILER / AST UTILITIES ---
+# --- UNIVERSAL PYTHON COMPILER UTILITIES ---
 def ast_to_graph_dict(node):
     node_name = type(node).__name__
     details = ""
@@ -177,7 +196,6 @@ def ast_to_graph_dict(node):
 def run_standalone_code():
     data = request.get_json(force=True, silent=True) or {}
     code = data.get('code', '')
-    language = data.get('language', 'python').lower()
 
     if not code.strip():
         return jsonify({'error': 'Code cannot be empty'}), 400
@@ -193,7 +211,7 @@ def run_standalone_code():
             elapsed_ms = round((time.perf_counter() - start_t) * 1000, 2)
 
             stdout, stderr = res.stdout, res.stderr
-            output = (stdout + ('\n' + stderr if stderr else '')) if stdout else (stderr if stderr else '[Process finished with 0 output]')
+            output = (stdout + ('\n' + stderr if stderr else '')) if stdout else (stderr if stderr else '[Process completed with 0 output]')
 
             return jsonify({
                 'output': output,
