@@ -1,0 +1,10 @@
+FROM alpine:3.19
+
+RUN apk add --no-cache python3 nodejs g++ openjdk17-jdk bash
+
+WORKDIR /sandbox
+
+RUN adduser -D -u 1001 runner && chown -R runner:runner /sandbox
+
+USER runner
+CMD ["/bin/bash"]

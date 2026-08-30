@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PY-SYNTAX-LAB // Quantum Code Universe</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css" />
+
+  <!-- D3 Graph Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+
+  <!-- Yjs CRDTs Collaboration -->
+  <script src="https://cdn.jsdelivr.net/npm/yjs@13.6.14/dist/yjs.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/y-webrtc@10.3.0/dist/y-webrtc.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/y-monaco@0.1.6/dist/y-monaco.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dashboard-universe">
+  <!-- 3D Space Background Canvas -->
+  <canvas id="space-canvas"></canvas>
+
+  <!-- ================= MANDATORY AUTHENTICATION GATEWAY ================= -->
+  <div class="auth-modal-overlay active" id="auth-modal-overlay">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <i class="fa-solid fa-code brand-icon"></i>
+        <h2>PY-SYNTAX-LAB</h2>
+        <span class="auth-badge">QUANTUM PLATFORM</span>
+      </div>
+
+      <div class="auth-tab-switch">
+        <button class="auth-tab-btn active" id="tab-btn-login" type="button"><i class="fa-solid fa-arrow-right-to-bracket"></i> Login</button>
+        <button class="auth-tab-btn" id="tab-btn-register" type="button"><i class="fa-solid fa-user-plus"></i> Register</button>
+      </div>
+
+      <div class="auth-error-msg" id="auth-error-display" style="display: none;"></div>
+
+      <!-- Login Form -->
+      <form class="auth-form" id="form-login">
+        <div class="auth-input-group">
+          <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+          <input type="email" id="login-email" placeholder="chirag@iitp.ac.in" required value="chirag@iitp.ac.in" />
+        </div>
+        <div class="auth-input-group">
+          <label><i class="fa-solid fa-lock"></i> Password</label>
+          <input type="password" id="login-password" placeholder="••••••••••••" required value="password123" />
+        </div>
+        <button class="btn-auth-submit" type="submit"><i class="fa-solid fa-bolt"></i> Login to Workspace</button>
+        <p class="auth-demo-hint">Demo Account: <code>chirag@iitp.ac.in</code> / <code>password123</code></p>
+      </form>
+
+      <!-- Register Form -->
+      <form class="auth-form" id="form-register" style="display: none;">
+        <div class="auth-input-group">
+          <label><i class="fa-solid fa-user"></i> Full Username</label>
+          <input type="text" id="reg-username" placeholder="e.g. chiragrajdadhich05iitp" required />
+        </div>
+        <div class="auth-input-group">
+          <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+          <input type="email" id="reg-email" placeholder="name@domain.com" required />
+        </div>
+        <div class="auth-input-group">
+          <label><i class="fa-solid fa-lock"></i> Password</label>
+          <input type="password" id="reg-password" placeholder="Create strong password" required />
+        </div>
+        <button class="btn-auth-submit" type="submit"><i class="fa-solid fa-user-plus"></i> Create Account & Enter</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top App Navigation Hub -->
+  <header class="app-navbar">
+    <div class="nav-brand">
+      <i class="fa-solid fa-code brand-icon"></i>
+      <span class="brand-text">PY-SYNTAX-LAB</span>
+      <span class="brand-sub">QUANTUM PRO</span>
+    </div>
+
+    <!-- Multi-View Switching Tabs -->
+    <nav class="nav-links">
+      <button class="nav-tab active" data-page="compiler"><i class="fa-brands fa-python"></i> Python Compiler</button>
+      <button class="nav-tab" data-page="arena"><i class="fa-solid fa-terminal"></i> Problem Arena</button>
+      <button class="nav-tab" data-page="roadmap"><i class="fa-solid fa-map-location-dot"></i> Career Roadmaps</button>
+      <button class="nav-tab" data-page="chat"><i class="fa-solid fa-comments"></i> Live Chat Rooms</button>
+      <button class="nav-tab" data-page="rewards"><i class="fa-solid fa-coins"></i> Rewards & Shop</button>
+      <button class="nav-tab" data-page="profile"><i class="fa-solid fa-user-astronaut"></i> Profile</button>
+    </nav>
+
+    <div class="nav-stats">
+      <div class="user-pill coin-pill" title="Quantum Coins"><i class="fa-solid fa-coins"></i> <span id="header-coins">550</span></div>
+      <div class="user-pill streak-pill" title="Daily Streak"><i class="fa-solid fa-fire"></i> <span id="header-streak">7 Days</span></div>
+      <button class="btn-live-share" id="btn-live-share" title="Live P2P Pair Programming"><i class="fa-solid fa-satellite-dish"></i> Collab</button>
+      <button class="btn-auth-logout" id="btn-logout" title="Logout Session"><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="user-avatar-badge" id="btn-profile-quick"><img src="https://api.dicebear.com/7.x/bottts/svg?seed=AstroDev" alt="Avatar" /></div>
+    </div>
+  </header>
+
+  <!-- ================= 0. UNIVERSAL PYTHON COMPILER LAB (NEW DEDICATED PAGE) ================= -->
+  <main class="page-view active" id="view-compiler">
+    <div class="compiler-page-layout">
+      
+      <!-- Left Virtual Workspace Explorer -->
+      <aside class="compiler-sidebar">
+        <div class="compiler-sidebar-head">
+          <span><i class="fa-solid fa-folder-tree"></i> WORKSPACE</span>
+          <div class="sidebar-action-icons">
+            <i class="fa-solid fa-file-circle-plus" id="btn-new-py-file" title="New Python File"></i>
+            <i class="fa-solid fa-rotate-right" id="btn-refresh-py-files" title="Refresh"></i>
+          </div>
+        </div>
+        <ul class="py-file-list" id="compiler-file-list"></ul>
+      </aside>
+
+      <!-- Center Code Editor & Compiler Viewport -->
+      <section class="compiler-main-area">
+        <div class="compiler-top-toolbar">
+          <div class="compiler-tabs-row" id="compiler-tabs-row"></div>
+          
+          <div class="compiler-mode-switches">
+            <div class="mode-toggle-group">
+              <button class="c-mode-pill active" id="c-mode-btn-exec"><i class="fa-solid fa-play"></i> Execution Mode</button>
+              <button class="c-mode-pill" id="c-mode-btn-ast"><i class="fa-solid fa-diagram-project"></i> Compiler AST Mode</button>
+            </div>
+            <button class="btn-py-run" id="btn-run-standalone-py"><i class="fa-solid fa-bolt-lightning"></i> Run (Ctrl+Enter)</button>
+          </div>
+        </div>
+
+        <!-- Monaco Standalone Editor Container -->
+        <div id="standalone-monaco-container"></div>
+
+        <!-- 4-Grid Compiler Visualizer -->
+        <div id="standalone-pipeline-grid" class="standalone-pipeline-view" style="display: none;">
+          <div class="c-pipeline-card">
+            <div class="c-card-header"><i class="fa-solid fa-list-ol"></i> 1. Lexical Token Stream</div>
+            <div class="c-card-body" id="py-vis-tokens">Analyzing token stream...</div>
+          </div>
+          <div class="c-pipeline-card">
+            <div class="c-card-header"><i class="fa-solid fa-network-wired"></i> 2. Abstract Syntax Tree (D3 Interactive)</div>
+            <div class="c-card-body d3-graph-wrapper" id="py-vis-ast-graph"></div>
+          </div>
+          <div class="c-pipeline-card">
+            <div class="c-card-header"><i class="fa-solid fa-microchip"></i> 3. Disassembled CPython Bytecode</div>
+            <pre class="c-card-body" id="py-vis-bytecode">Disassembled opcodes...</pre>
+          </div>
+          <div class="c-pipeline-card">
+            <div class="c-card-header"><i class="fa-solid fa-file-code"></i> 4. Native C Representation</div>
+            <pre class="c-card-body" id="py-vis-target">Transpiled target wrapper...</pre>
+          </div>
+        </div>
+
+        <!-- Bottom Dedicated Interactive Terminal -->
+        <div class="compiler-terminal-panel">
+          <div class="terminal-bar-header">
+            <div class="t-tabs">
+              <span class="t-tab active"><i class="fa-solid fa-terminal"></i> PY-TERMINAL</span>
+            </div>
+            <div class="t-controls">
+              <span id="py-term-exec-time" style="color: #00f0ff; font-size: 11px; margin-right: 12px;"></span>
+              <i class="fa-solid fa-trash" id="btn-clear-py-term" title="Clear Console"></i>
+            </div>
+          </div>
+          <div class="terminal-console-body" id="py-terminal-output">
+            <span style="color:#00f0ff;">[PY-SYNTAX-LAB KERNEL]</span> Python 3.12 Sandboxed Runtime Ready.
+PS C:\Workspace\PythonLab>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ================= 1. PROBLEM ARENA ================= -->
+  <main class="page-view" id="view-arena">
+    <div class="arena-split-layout">
+      <section class="problem-panel">
+        <div class="panel-header-bar">
+          <div class="problem-select-wrap">
+            <select id="problem-select">
+              <option value="two-sum">1. Two Sum (Easy)</option>
+              <option value="palindrome-number">9. Palindrome Number (Easy)</option>
+              <option value="valid-parentheses">20. Valid Parentheses (Easy)</option>
+              <option value="longest-substring">3. Longest Substring (Medium)</option>
+            </select>
+          </div>
+          <span class="badge-difficulty" id="prob-diff">Easy</span>
+        </div>
+
+        <div class="problem-scroll-body">
+          <h2 id="prob-title" class="prob-title">1. Two Sum</h2>
+          <div class="prob-tag-row" id="prob-tags"></div>
+          <div class="prob-desc" id="prob-description"></div>
+
+          <div class="prob-block">
+            <h3><i class="fa-solid fa-cubes"></i> Test Examples</h3>
+            <div id="prob-examples"></div>
+          </div>
+
+          <div class="prob-block">
+            <h3><i class="fa-solid fa-shield-halved"></i> Constraints</h3>
+            <ul id="prob-constraints" class="constraint-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="editor-panel">
+        <div class="editor-header-bar">
+          <div class="editor-actions-left">
+            <select id="language-selector">
+              <option value="python">Python 3 (CPython)</option>
+              <option value="javascript">JavaScript (Node.js)</option>
+              <option value="cpp">C++ 20 (GCC)</option>
+            </select>
+          </div>
+          <div class="editor-actions-right">
+            <button class="btn-judge-run" id="btn-run-code"><i class="fa-solid fa-play"></i> Run Code</button>
+            <button class="btn-judge-submit" id="btn-submit-code"><i class="fa-solid fa-cloud-arrow-up"></i> Submit Solution</button>
+            <button class="btn-ai-trigger" id="btn-ai-toggle" title="AI Copilot"><i class="fa-solid fa-wand-magic-sparkles"></i> AI</button>
+          </div>
+        </div>
+
+        <div id="monaco-editor-container"></div>
+
+        <div class="judge-console-panel">
+          <div class="console-tab-header">
+            <span class="active-tab"><i class="fa-solid fa-square-poll-vertical"></i> Evaluation Result</span>
+            <span class="verdict-pill" id="judge-verdict">Ready</span>
+          </div>
+          <div class="console-body" id="console-output">
+            <p class="placeholder-text">Click <b>Run Code</b> to test sample cases, or <b>Submit Solution</b> for full test validation and coin rewards.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- AI Copilot Drawer -->
+    <aside class="ai-drawer collapsed" id="ai-drawer">
+      <div class="ai-header">
+        <span><i class="fa-solid fa-wand-magic-sparkles"></i> QUANTUM AI COPILOT</span>
+        <i class="fa-solid fa-xmark" id="close-ai-btn"></i>
+      </div>
+      <div class="ai-quick-pills">
+        <button id="ai-btn-explain"><i class="fa-solid fa-book-open"></i> Time/Space Analysis</button>
+        <button id="ai-btn-fix"><i class="fa-solid fa-wrench"></i> Edge Cases & Fix</button>
+      </div>
+      <div class="ai-chat-body" id="ai-chat-body">
+        <div class="ai-msg bot">Hello! I am your AI Judge Assistant. Ask me about algorithms, optimize space/time, or request hints.</div>
+      </div>
+      <div class="ai-input-wrap">
+        <textarea id="ai-user-query" placeholder="Ask AI about optimal data structures..."></textarea>
+        <button id="ai-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= 2. CAREER ROADMAPS ================= -->
+  <main class="page-view" id="view-roadmap">
+    <div class="page-inner-container">
+      <div class="page-title-banner">
+        <h2><i class="fa-solid fa-map-location-dot"></i> CAREER LAUNCHPAD ROADMAPS</h2>
+        <p>Interactive curriculum and milestones designed for FAANG and Systems engineering careers.</p>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="roadmap-card">
+          <div class="track-header">
+            <i class="fa-solid fa-brain track-icon" style="color: #00f0ff;"></i>
+            <div>
+              <h3>DSA & Algorithmic Mastery</h3>
+              <span class="track-status">Progress: 65% Completed</span>
+            </div>
+          </div>
+          <div class="track-timeline">
+            <div class="step completed"><i class="fa-solid fa-circle-check"></i> Arrays, Strings & HashMaps</div>
+            <div class="step completed"><i class="fa-solid fa-circle-check"></i> Two Pointers & Sliding Window</div>
+            <div class="step current"><i class="fa-solid fa-spinner fa-spin"></i> Binary Search & Binary Trees</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> Dynamic Programming (1D & 2D)</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> Graphs, Dijkstra & Topological Sort</div>
+          </div>
+          <button class="track-action-btn" onclick="switchPage('arena')">Continue Track In Arena</button>
+        </div>
+
+        <div class="roadmap-card">
+          <div class="track-header">
+            <i class="fa-solid fa-layer-group track-icon" style="color: #c084fc;"></i>
+            <div>
+              <h3>Full-Stack Systems Architect</h3>
+              <span class="track-status">Progress: 45% Completed</span>
+            </div>
+          </div>
+          <div class="track-timeline">
+            <div class="step completed"><i class="fa-solid fa-circle-check"></i> SPA Engine & Monaco Editor Core</div>
+            <div class="step current"><i class="fa-solid fa-spinner fa-spin"></i> REST APIs & Flask Sandboxes</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> WebSockets & Yjs Real-Time CRDTs</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> Docker Isolation & Resource Limits</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> System Design: Distributed Caching</div>
+          </div>
+          <button class="track-action-btn" onclick="switchPage('arena')">Launch Practice Module</button>
+        </div>
+
+        <div class="roadmap-card">
+          <div class="track-header">
+            <i class="fa-solid fa-robot track-icon" style="color: #10b981;"></i>
+            <div>
+              <h3>AI & LLM Systems Engineer</h3>
+              <span class="track-status">Progress: 30% Completed</span>
+            </div>
+          </div>
+          <div class="track-timeline">
+            <div class="step completed"><i class="fa-solid fa-circle-check"></i> Python & NumPy Computational Core</div>
+            <div class="step current"><i class="fa-solid fa-spinner fa-spin"></i> Gemini 2.5 Flash API Integrations</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> Vector Databases & Semantic Search</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> RAG Pipelines & Embeddings</div>
+            <div class="step locked"><i class="fa-solid fa-lock"></i> Autonomous Multi-Agent Tool Calls</div>
+          </div>
+          <button class="track-action-btn" onclick="switchPage('arena')">Start AI Module</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= 3. LIVE CHAT ROOMS ================= -->
+  <main class="page-view" id="view-chat">
+    <div class="chat-dashboard-layout">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span><i class="fa-solid fa-satellite"></i> QUANTUM CHANNELS</span>
+        </div>
+        <div class="channel-list">
+          <button class="channel-item active" data-room="general-algorithms">
+            <i class="fa-solid fa-hashtag"></i>
+            <div class="channel-info">
+              <span class="ch-name">general-algorithms</span>
+              <span class="ch-desc">DSA discussions & hints</span>
+            </div>
+          </button>
+          <button class="channel-item" data-room="faang-interview-prep">
+            <i class="fa-solid fa-hashtag"></i>
+            <div class="channel-info">
+              <span class="ch-name">faang-interview-prep</span>
+              <span class="ch-desc">Interview experiences</span>
+            </div>
+          </button>
+          <button class="channel-item" data-room="system-design">
+            <i class="fa-solid fa-hashtag"></i>
+            <div class="channel-info">
+              <span class="ch-name">system-design</span>
+              <span class="ch-desc">Scalability & Microservices</span>
+            </div>
+          </button>
+          <button class="channel-item" data-room="project-collab">
+            <i class="fa-solid fa-hashtag"></i>
+            <div class="channel-info">
+              <span class="ch-name">project-collab</span>
+              <span class="ch-desc">Find pair-programming peers</span>
+            </div>
+          </button>
+        </div>
+        <div class="chat-user-presence">
+          <div class="presence-avatar"><img src="https://api.dicebear.com/7.x/bottts/svg?seed=AstroDev" alt="Me" /></div>
+          <div class="presence-info">
+            <span class="p-name" id="chat-presence-name">chiragrajdadhich05iitp</span>
+            <span class="p-status"><i class="fa-solid fa-circle"></i> Online</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="chat-main-area">
+        <div class="chat-header">
+          <div class="chat-header-title">
+            <i class="fa-solid fa-hashtag"></i>
+            <span id="active-channel-name">general-algorithms</span>
+          </div>
+          <div class="chat-header-meta">
+            <span id="room-online-count"><i class="fa-solid fa-circle" style="color: #10b981; font-size: 9px;"></i> 24 Online</span>
+          </div>
+        </div>
+
+        <div class="chat-messages-container" id="chat-messages-stream"></div>
+
+        <div class="chat-input-toolbar">
+          <input type="text" id="chat-input-field" placeholder="Type a message in #general-algorithms..." />
+          <button id="chat-send-btn" type="button"><i class="fa-solid fa-paper-plane"></i> Send</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= 4. REWARDS & SHOP ================= -->
+  <main class="page-view" id="view-rewards">
+    <div class="page-inner-container">
+      <div class="rewards-hero-grid">
+        <div class="reward-balance-card">
+          <span class="bal-label">CURRENT QUANTUM BALANCE</span>
+          <h1 id="shop-coin-balance"><i class="fa-solid fa-coins"></i> 550</h1>
+          <p>Earn +50 to +100 Quantum Coins instantly on each accepted solution submission.</p>
+        </div>
+        <div class="reward-daily-card">
+          <h3><i class="fa-solid fa-gift"></i> Daily Quantum Drop</h3>
+          <p>Log in daily to stack your coding streak and earn bonus coin crates.</p>
+          <button class="btn-claim-daily" id="btn-claim-daily"><i class="fa-solid fa-sparkles"></i> Claim Daily +100 Coins</button>
+        </div>
+      </div>
+
+      <h3 class="section-title"><i class="fa-solid fa-store"></i> QUANTUM UPGRADE MARKETPLACE</h3>
+      <div class="shop-grid">
+        <div class="shop-card">
+          <div class="item-icon" style="color: #00f0ff;"><i class="fa-solid fa-shield-virus"></i></div>
+          <h4>Cyber Neon Avatar Frame</h4>
+          <span class="item-price"><i class="fa-solid fa-coins"></i> 200 Coins</span>
+          <button class="btn-buy" onclick="purchaseItem('Cyber Neon Frame', 200)">Unlock Frame</button>
+        </div>
+        <div class="shop-card">
+          <div class="item-icon" style="color: #ffd000;"><i class="fa-solid fa-fire-flame-curved"></i></div>
+          <h4>Streak Freeze Shield (x2)</h4>
+          <span class="item-price"><i class="fa-solid fa-coins"></i> 150 Coins</span>
+          <button class="btn-buy" onclick="purchaseItem('Streak Shield', 150)">Buy Shield</button>
+        </div>
+        <div class="shop-card">
+          <div class="item-icon" style="color: #c084fc;"><i class="fa-solid fa-palette"></i></div>
+          <h4>Synthwave Deep Space Theme</h4>
+          <span class="item-price"><i class="fa-solid fa-coins"></i> 300 Coins</span>
+          <button class="btn-buy" onclick="purchaseItem('Synthwave Theme', 300)">Unlock Theme</button>
+        </div>
+        <div class="shop-card">
+          <div class="item-icon" style="color: #10b981;"><i class="fa-solid fa-certificate"></i></div>
+          <h4>FAANG Ready Verified Badge</h4>
+          <span class="item-price"><i class="fa-solid fa-coins"></i> 500 Coins</span>
+          <button class="btn-buy" onclick="purchaseItem('FAANG Badge', 500)">Claim Badge</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= 5. DEVELOPER PROFILE ================= -->
+  <main class="page-view" id="view-profile">
+    <div class="lc-profile-wrapper">
+      
+      <!-- LEFT SIDEBAR -->
+      <aside class="lc-profile-left">
+        <div class="lc-user-card">
+          <div class="lc-user-header">
+            <div class="lc-user-avatar-wrap">
+              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80" alt="Avatar" id="prof-avatar-img" />
+            </div>
+            <div class="lc-user-names">
+              <h2 id="prof-username-display">chiragrajdadhich05iitp</h2>
+              <span class="lc-handle" id="prof-handle-display">chiragrajdadhich05iitp</span>
+              <div class="lc-rank-text">Rank <b id="prof-global-rank">4,81,455</b> <i class="fa-solid fa-gem lc-gem-icon"></i></div>
+            </div>
+          </div>
+
+          <div class="lc-follow-stats">
+            <span><b>0</b> Following</span>
+            <span><b>0</b> Followers</span>
+          </div>
+
+          <button class="btn-lc-edit-profile" id="btn-edit-profile"><i class="fa-regular fa-pen-to-square"></i> Edit Profile</button>
+
+          <ul class="lc-profile-meta-list">
+            <li><i class="fa-solid fa-location-dot"></i> <span>India</span></li>
+            <li><i class="fa-solid fa-graduation-cap"></i> <span title="Indian Institute of Technology Patna">Indian Institute of Technology Patna (...)</span></li>
+            <li><i class="fa-brands fa-github"></i> <a href="https://github.com/chiragrajdadhich05iitp" target="_blank" id="prof-github-link">chiragrajdadhich05iitp</a></li>
+            <li><i class="fa-brands fa-linkedin"></i> <a href="#" target="_blank">chirag-raj-dadhich-aba27a2ba</a></li>
+          </ul>
+
+          <div class="lc-divider"></div>
+
+          <!-- Community Stats -->
+          <div class="lc-community-stats">
+            <h3>Community Stats</h3>
+            <div class="comm-stat-row">
+              <div class="comm-stat-label"><i class="fa-regular fa-eye" style="color: #3b82f6;"></i> Views</div>
+              <div class="comm-stat-value"><b>307</b> <span class="sub-stat">Last week <span style="color:#10b981;">+2</span></span></div>
+            </div>
+            <div class="comm-stat-row">
+              <div class="comm-stat-label"><i class="fa-solid fa-square-check" style="color: #06b6d4;"></i> Solution</div>
+              <div class="comm-stat-value"><b>75</b> <span class="sub-stat">Last week 0</span></div>
+            </div>
+            <div class="comm-stat-row">
+              <div class="comm-stat-label"><i class="fa-regular fa-comment-dots" style="color: #10b981;"></i> Discuss</div>
+              <div class="comm-stat-value"><b>0</b> <span class="sub-stat">Last week 0</span></div>
+            </div>
+            <div class="comm-stat-row">
+              <div class="comm-stat-label"><i class="fa-regular fa-star" style="color: #f59e0b;"></i> Reputation</div>
+              <div class="comm-stat-value"><b>0</b> <span class="sub-stat">Last week 0</span></div>
+            </div>
+          </div>
+
+          <div class="lc-divider"></div>
+
+          <!-- Languages Section -->
+          <div class="lc-languages-section">
+            <h3>Languages</h3>
+            <div class="lang-pill-row">
+              <span class="lang-tag">Python3 <small>180 solved</small></span>
+              <span class="lang-tag">C++ <small>82 solved</small></span>
+              <span class="lang-tag">JavaScript <small>45 solved</small></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT DASHBOARD STATS -->
+      <section class="lc-profile-right">
+        
+        <!-- ROW 1: Solved Donut Gauge & Badges -->
+        <div class="lc-stats-row-1">
+          <!-- Solved Gauge Card -->
+          <div class="lc-card lc-solved-card">
+            <div class="donut-visual-box">
+              <svg class="donut-svg" viewBox="0 0 160 160">
+                <circle cx="80" cy="80" r="62" class="donut-bg" />
+                <circle cx="80" cy="80" r="62" class="donut-seg seg-easy" stroke-dasharray="390" stroke-dashoffset="290" />
+                <circle cx="80" cy="80" r="62" class="donut-seg seg-med" stroke-dasharray="390" stroke-dashoffset="330" />
+                <circle cx="80" cy="80" r="62" class="donut-seg seg-hard" stroke-dasharray="390" stroke-dashoffset="365" />
+              </svg>
+              <div class="donut-center-content">
+                <div class="donut-number"><span id="prof-solved-count">307</span><small>/4041</small></div>
+                <div class="donut-label"><i class="fa-solid fa-check" style="color:#10b981;"></i> Solved</div>
+                <div class="donut-attempting">4 Attempting</div>
+              </div>
+            </div>
+
+            <!-- Breakdown Bars -->
+            <div class="lc-diff-breakdown">
+              <div class="diff-bar-item">
+                <div class="diff-bar-head">
+                  <span class="diff-txt-easy">Easy</span>
+                  <span class="diff-nums"><b>84</b><small>/962</small></span>
+                </div>
+                <div class="bar-track"><div class="bar-fill fill-easy" style="width: 8.7%;"></div></div>
+              </div>
+              <div class="diff-bar-item">
+                <div class="diff-bar-head">
+                  <span class="diff-txt-med">Med.</span>
+                  <span class="diff-nums"><b>162</b><small>/2109</small></span>
+                </div>
+                <div class="bar-track"><div class="bar-fill fill-med" style="width: 7.6%;"></div></div>
+              </div>
+              <div class="diff-bar-item">
+                <div class="diff-bar-head">
+                  <span class="diff-txt-hard">Hard</span>
+                  <span class="diff-nums"><b>61</b><small>/970</small></span>
+                </div>
+                <div class="bar-track"><div class="bar-fill fill-hard" style="width: 6.2%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Badges Card -->
+          <div class="lc-card lc-badges-card">
+            <div class="badges-card-header">
+              <div class="badge-title-group">
+                <span class="badges-title">Badges</span>
+                <span class="badges-total-count">6</span>
+              </div>
+              <i class="fa-solid fa-arrow-right badges-arrow-btn"></i>
+            </div>
+
+            <div class="badges-showcase-row">
+              <div class="lc-hex-badge badge-gold" title="April LeetCoding Challenge">
+                <div class="hex-inner">
+                  <span class="b-num">4</span>
+                  <span class="b-lbl">APR</span>
+                </div>
+              </div>
+              <div class="lc-hex-badge badge-green" title="50 Days Badge 2026">
+                <div class="hex-inner">
+                  <span class="b-num">50</span>
+                  <span class="b-lbl">DAYS</span>
+                </div>
+              </div>
+              <div class="lc-hex-badge badge-blue" title="100 Days Badge">
+                <div class="hex-inner">
+                  <i class="fa-solid fa-shield-halved"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="recent-badge-footer">
+              <span class="rb-label">Most Recent Badge</span>
+              <span class="rb-name">50 Days Badge 2026</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Yearly Contribution Heatmap -->
+        <div class="lc-card lc-heatmap-card">
+          <div class="heatmap-card-header">
+            <div class="heat-title-wrap">
+              <span class="heat-total-submissions"><b>444</b> submissions in the past one year</span>
+              <i class="fa-regular fa-circle-question info-tooltip-icon" title="Counts all successful submissions"></i>
+            </div>
+            <div class="heat-meta-right">
+              <span>Total active days: <b>67</b></span>
+              <span class="heat-meta-dot">•</span>
+              <span>Max streak: <b>23</b></span>
+            </div>
+          </div>
+
+          <div class="heatmap-overflow-container">
+            <div class="heatmap-matrix-grid" id="lc-exact-heatmap"></div>
+            <div class="heatmap-months-labels">
+              <span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+              <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span>
+              <span>May</span><span>Jun</span><span>Jul</span><span>Aug</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 3: Submissions Tabbed Activity Table -->
+        <div class="lc-card lc-recent-submissions-card">
+          <div class="sub-tabs-header">
+            <div class="sub-tabs-left">
+              <button class="sub-tab-btn active"><i class="fa-regular fa-calendar-check"></i> Recent AC</button>
+              <button class="sub-tab-btn"><i class="fa-regular fa-rectangle-list"></i> List</button>
+              <button class="sub-tab-btn"><i class="fa-regular fa-square-check"></i> Solutions</button>
+              <button class="sub-tab-btn"><i class="fa-regular fa-comment-dots"></i> Discuss</button>
+            </div>
+            <a href="#" class="view-all-link">View all submissions <i class="fa-solid fa-chevron-right"></i></a>
+          </div>
+
+          <div class="submissions-list-rows" id="lc-submissions-list">
+            <div class="sub-row-item">
+              <span class="sub-problem-name" onclick="loadProblem('longest-substring')">Lexicographically Smallest Permutation Greater Than Target</span>
+              <span class="sub-time-ago">3 days ago</span>
+            </div>
+            <div class="sub-row-item">
+              <span class="sub-problem-name" onclick="loadProblem('two-sum')">Shortest and Lexicographically Smallest Beautiful String</span>
+              <span class="sub-time-ago">4 days ago</span>
+            </div>
+            <div class="sub-row-item">
+              <span class="sub-problem-name" onclick="loadProblem('palindrome-number')">Maximum Element After Decreasing and Rearranging</span>
+              <span class="sub-time-ago">2 months ago</span>
+            </div>
+            <div class="sub-row-item">
+              <span class="sub-problem-name" onclick="loadProblem('valid-parentheses')">Valid Parentheses String Matching Algorithm</span>
+              <span class="sub-time-ago">3 months ago</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
